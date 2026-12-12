@@ -40,7 +40,7 @@ flowchart LR
 | Auth | `Microsoft.AspNetCore.Authentication.JwtBearer`, `PasswordHasher<T>`, Role-based authorization |
 | Realtime | **SignalR** (+ `Microsoft.AspNetCore.SignalR.StackExchangeRedis` sebagai backplane) |
 | API Docs | `Microsoft.AspNetCore.OpenApi` + **Scalar** |
-| Validasi | **FluentValidation** |
+| Validasi | **DataAnnotations** (bawaan .NET) |
 | Frontend | **Blazor WebAssembly (Standalone)** + Bootstrap 5, `AuthenticationStateProvider`, `Microsoft.AspNetCore.SignalR.Client` |
 | Shared | Class Library `App.Shared` (DTO) |
 | Testing | xUnit |
@@ -53,7 +53,7 @@ test-coding/
 ├── docker-compose.yml
 ├── MiniEcommerce.slnx
 ├── src/
-│   ├── App.Api/        # Controllers, Data, Entities, Services, Hubs, Middleware
+│   ├── App.Api/        # Controllers, Data, Entities, Repositories, Services, Hubs, Middleware
 │   ├── App.Client/     # Pages, Components, Services, Auth
 │   └── App.Shared/     # DTOs
 └── tests/
@@ -127,7 +127,7 @@ erDiagram
 - **Selesai jika:** 6 tabel & seed data terbentuk di Postgres, dan `GET /api/health/db` mengembalikan status `healthy`
 
 ### Sprint 4: API Katalog (CRUD)
-- CRUD Kategori & Produk, DTO, service layer, FluentValidation, pagination + filter + search sederhana
+- CRUD Kategori & Produk, DTO (`App.Shared`), **Repository + Interface**, Service layer, DataAnnotations, pagination + filter + search sederhana
 - **Konsep:** REST, DTO vs Entity, async/await, status code, Scalar
 - **Selesai jika:** semua endpoint katalog lolos dicoba di Scalar
 
@@ -175,7 +175,7 @@ erDiagram
 - **Selesai jika:** Admin langsung menerima notifikasi saat Customer checkout di tab lain
 
 ### Sprint 12: Polishing
-- Global error handling (ProblemDetails), structured logging, konfigurasi per environment, unit test untuk service (Checkout, Cart)
+- Global error handling (ProblemDetails), structured logging, konfigurasi per environment, unit test untuk service (Checkout, Cart) dengan mock Repository
 - **Selesai jika:** error tampil rapi di UI, dan semua test lolos
 
 ---
@@ -303,8 +303,8 @@ Settings → Branches → Add rule untuk `main`:
 | 0. Persiapan Lingkungan | ✅ Selesai |
 | 1. Struktur Solution | ✅ Selesai |
 | 2. Infrastruktur Docker | ✅ Selesai |
-| 3. PostgreSQL + Dapper (Raw SQL) | ⏳ Sedang dikerjakan |
-| 4. API Katalog | ⬜ |
+| 3. PostgreSQL + Dapper (Raw SQL) | ✅ Selesai |
+| 4. API Katalog | ⏳ Sedang dikerjakan |
 | 5. Auth JWT + Role | ⬜ |
 | 6. Redis Caching | ⬜ |
 | 7. Blazor Dasar + Login | ⬜ |
