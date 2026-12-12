@@ -11,7 +11,7 @@ flowchart LR
     U["Browser"] --> C["Blazor WebAssembly<br/>App.Client"]
     C -- "HTTP/JSON + JWT" --> A["ASP.NET Core Web API<br/>App.Api"]
     C <-- "SignalR (realtime)" --> A
-    A -- "EF Core (Npgsql)" --> P[("PostgreSQL<br/>Docker :5432")]
+    A -- "Dapper + Npgsql (Raw SQL)" --> P[("PostgreSQL<br/>Docker :5432")]
     A -- "StackExchange.Redis" --> R[("Redis<br/>Docker :6379")]
 ```
 
@@ -34,7 +34,7 @@ flowchart LR
 |---|---|
 | Runtime | **.NET 10 (LTS)** |
 | Backend | **ASP.NET Core Web API** (Controllers) |
-| ORM | **EF Core 10** + `Npgsql.EntityFrameworkCore.PostgreSQL` |
+| Data Access | **Dapper** + `Npgsql` (Raw SQL) |
 | Database | **PostgreSQL 17** (`postgres:17-alpine`) |
 | Cache & data cepat | **Redis 8** (`redis:8-alpine`) + `StackExchange.Redis` + `Microsoft.Extensions.Caching.StackExchangeRedis` |
 | Auth | `Microsoft.AspNetCore.Authentication.JwtBearer`, `PasswordHasher<T>`, Role-based authorization |
@@ -51,7 +51,7 @@ flowchart LR
 ```
 test-coding/
 ├── docker-compose.yml
-├── MiniEcommerce.sln
+├── MiniEcommerce.slnx
 ├── src/
 │   ├── App.Api/        # Controllers, Data, Entities, Services, Hubs, Middleware
 │   ├── App.Client/     # Pages, Components, Services, Auth
@@ -80,7 +80,7 @@ erDiagram
 ```
 
 > [!NOTE]
-> `xmin` adalah kolom sistem Postgres yang dipakai EF Core sebagai **concurrency token** (optimistic locking). `OrderItem` menyimpan `ProductName` dan `UnitPrice` supaya riwayat order tidak berubah ketika harga produk diubah.
+> `xmin` adalah kolom sistem Postgres yang dipakai sebagai **concurrency token** (optimistic locking) lewat query `WHERE xmin = @Xmin`. `OrderItem` menyimpan `ProductName` dan `UnitPrice` supaya riwayat order tidak berubah ketika harga produk diubah.
 
 ---
 
@@ -121,10 +121,10 @@ erDiagram
 - **Konsep:** image vs container, port mapping, volume
 - **Selesai jika:** bisa konek ke Postgres via pgAdmin, dan Redis membalas `PING` dengan `PONG`
 
-### Sprint 3: EF Core + PostgreSQL
-- Semua entity, `AppDbContext`, konfigurasi relasi, migration `InitialCreate`, seed data (kategori, produk, akun admin)
-- **Konsep:** Code-First, Fluent API, migration, Dependency Injection
-- **Selesai jika:** semua tabel dan seed data terlihat di pgAdmin
+### Sprint 3: PostgreSQL + Dapper (Raw SQL)
+- Semua entity (`Entities/`), skema SQL manual (`001_init.sql` & `002_seed.sql`), `DbConnectionFactory` (`Npgsql`), `DefaultTypeMap.MatchNamesWithUnderscores = true`, User Secrets untuk connection string, dan endpoint tes `/api/health/db`
+- **Konsep:** Npgsql, Dapper, Raw SQL schema, snake_case ↔ PascalCase mapping, User Secrets, Dependency Injection
+- **Selesai jika:** 6 tabel & seed data terbentuk di Postgres, dan `GET /api/health/db` mengembalikan status `healthy`
 
 ### Sprint 4: API Katalog (CRUD)
 - CRUD Kategori & Produk, DTO, service layer, FluentValidation, pagination + filter + search sederhana
@@ -189,7 +189,7 @@ erDiagram
 | B3 | Dashboard laporan penjualan Admin | Agregasi, GROUP BY, view, chart di Blazor |
 | B4 | Upload gambar produk | `IFormFile`, static files |
 | B5 | Email konfirmasi order & laporan harian | `BackgroundService` / Hangfire |
-| B6 | Soft delete + audit log | EF Core interceptor, global query filter |
+| B6 | Soft delete + audit log | Kolom `deleted_at`, filter SQL, audit table |
 | B7 | Full Docker (Opsi C) | Dockerfile multi-stage, nginx untuk Blazor |
 | B8 | CI build + test otomatis setiap Pull Request | GitHub Actions, status check di branch protection |
 
@@ -244,24 +244,24 @@ git switch main
 git pull
 
 # 2. Buat branch sprint
-git switch -c feature/sprint-03-efcore-postgres
+git switch -c feature/sprint-03-dapper-postgres
 
 # 3. Kerjakan, lalu commit bertahap
 git add .
-git commit -m "feat(db): add product and category entities"
-git commit -m "feat(db): add initial migration"
+git commit -m "feat(db): add entities and initial sql schema"
+git commit -m "feat(db): add dapper connection factory and health check"
 
 # 4. Push branch & buat Pull Request di GitHub
-git push -u origin feature/sprint-03-efcore-postgres
+git push -u origin feature/sprint-03-dapper-postgres
 
 # 5. Review PR sendiri (cek diff), lalu Squash & Merge ke main
 
 # 6. Update lokal, beri tag, dan hapus branch
 git switch main
 git pull
-git tag -a v0.3.0 -m "Sprint 3: EF Core + PostgreSQL"
+git tag -a v0.3.0 -m "Sprint 3: PostgreSQL + Dapper"
 git push origin v0.3.0
-git branch -d feature/sprint-03-efcore-postgres
+git branch -d feature/sprint-03-dapper-postgres
 ```
 
 ### 7.4 Checklist Pull Request
@@ -300,10 +300,10 @@ Settings → Branches → Add rule untuk `main`:
 
 | Sprint | Status |
 |---|---|
-| 0. Persiapan Lingkungan | ⏳ Menunggu (install .NET 10 SDK) |
-| 1. Struktur Solution | ⬜ |
-| 2. Infrastruktur Docker | ⬜ |
-| 3. EF Core + PostgreSQL | ⬜ |
+| 0. Persiapan Lingkungan | ✅ Selesai |
+| 1. Struktur Solution | ✅ Selesai |
+| 2. Infrastruktur Docker | ✅ Selesai |
+| 3. PostgreSQL + Dapper (Raw SQL) | ⏳ Sedang dikerjakan |
 | 4. API Katalog | ⬜ |
 | 5. Auth JWT + Role | ⬜ |
 | 6. Redis Caching | ⬜ |
